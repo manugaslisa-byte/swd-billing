@@ -169,6 +169,27 @@ const ZONES = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 const NO_ZONE = 'none';                                  // customers that have no zone yet
 const zoneOf = customer => customer.zone || NO_ZONE;
 const zoneLabel = z => z === NO_ZONE ? 'No zone' : 'Zone ' + z;
+const DEMO_CONSUMERS = new Map([
+  ['081-102-003', 'DELA CRUZ, JUAN'],
+  ['061-102-347', 'SANTOS, MARIA'],
+  ['061-102-500', 'LIM TRADING'],
+  ['011-200-100', 'REYES, PEDRO'],
+  ['011-200-101', 'GARCIA, ANA'],
+  ['021-200-102', 'MENDOZA, LITO'],
+  ['031-200-104', 'RAMOS, ELENA'],
+  ['041-200-105', 'TAN, WILSON'],
+  ['041-200-106', 'VILLANUEVA, ROSA'],
+  ['051-200-107', 'PACQUIAO, JOEL'],
+  ['051-200-108', 'AQUINO, LINDA'],
+  ['061-200-109', 'BAUTISTA, CARLO'],
+  ['061-200-110', 'FLORES, NENA'],
+  ['071-200-111', 'NAVARRO, ELMER'],
+  ['071-200-112', 'CASTILLO BAKERY'],
+  ['081-200-113', 'DOMINGO, ROMY'],
+  ['081-200-114', 'SALAZAR, GINA'],
+  ['091-200-115', 'OCAMPO, DANTE'],
+  ['091-200-116', 'PEREZ, LUZ']
+]);
 /* "1", "Zone 1", "zone 1" -> "1". Blank -> ''. Not in the list -> null. */
 function normalizeZone(text) {
   const t = String(text || '').trim().toLowerCase().replace(/^(zone|brgy\.?|barangay)\s*/, '');
@@ -176,29 +197,9 @@ function normalizeZone(text) {
   return ZONES.find(z => z.toLowerCase() === t) || null;
 }
 
-/* ---------- starting data (fictional customers) ---------- */
+/* ---------- starting data ---------- */
 const DEFAULT_DATA = {
-  customers: [
-    { account: '081-102-003', name: 'DELA CRUZ, JUAN', address: 'DATU TANGKILAN, SINDANGAN', meter: '14120293', size: '1/2', classification: 'Domestic/Government', lastReading: 2760, zone: '1' },
-    { account: '061-102-347', name: 'SANTOS, MARIA', address: 'SINDANGAN, ZN', meter: '14060207', size: '1/2', classification: 'Domestic/Government', lastReading: 436, zone: '2' },
-    { account: '061-102-500', name: 'LIM TRADING', address: 'PUROK 3, SINDANGAN', meter: '14070011', size: '1/2', classification: 'Commercial/Industrial', lastReading: 120, zone: '3' },
-    { account: '011-200-100', name: 'REYES, PEDRO', address: 'PUROK 1, ZONE 1', meter: '14200000', size: '1/2', classification: 'Domestic/Government', lastReading: 50, zone: '1' },
-    { account: '011-200-101', name: 'GARCIA, ANA', address: 'PUROK 2, ZONE 1', meter: '14200037', size: '1/2', classification: 'Domestic/Government', lastReading: 73, zone: '1' },
-    { account: '021-200-102', name: 'MENDOZA, LITO', address: 'PUROK 3, ZONE 2', meter: '14200074', size: '1/2', classification: 'Domestic/Government', lastReading: 96, zone: '2' },
-    { account: '031-200-104', name: 'RAMOS, ELENA', address: 'PUROK 5, ZONE 3', meter: '14200148', size: '1/2', classification: 'Domestic/Government', lastReading: 142, zone: '3' },
-    { account: '041-200-105', name: 'TAN, WILSON', address: 'PUROK 1, ZONE 4', meter: '14200185', size: '1/2', classification: 'Domestic/Government', lastReading: 165, zone: '4' },
-    { account: '041-200-106', name: 'VILLANUEVA, ROSA', address: 'PUROK 2, ZONE 4', meter: '14200222', size: '1/2', classification: 'Domestic/Government', lastReading: 188, zone: '4' },
-    { account: '051-200-107', name: 'PACQUIAO, JOEL', address: 'PUROK 3, ZONE 5', meter: '14200259', size: '1/2', classification: 'Domestic/Government', lastReading: 211, zone: '5' },
-    { account: '051-200-108', name: 'AQUINO, LINDA', address: 'PUROK 4, ZONE 5', meter: '14200296', size: '1/2', classification: 'Commercial B', lastReading: 234, zone: '5' },
-    { account: '061-200-109', name: 'BAUTISTA, CARLO', address: 'PUROK 5, ZONE 6', meter: '14200333', size: '1/2', classification: 'Domestic/Government', lastReading: 257, zone: '6' },
-    { account: '061-200-110', name: 'FLORES, NENA', address: 'PUROK 1, ZONE 6', meter: '14200370', size: '1/2', classification: 'Domestic/Government', lastReading: 280, zone: '6' },
-    { account: '071-200-111', name: 'NAVARRO, ELMER', address: 'PUROK 2, ZONE 7', meter: '14200407', size: '1/2', classification: 'Domestic/Government', lastReading: 303, zone: '7' },
-    { account: '071-200-112', name: 'CASTILLO BAKERY', address: 'PUROK 3, ZONE 7', meter: '14200444', size: '1/2', classification: 'Commercial/Industrial', lastReading: 326, zone: '7' },
-    { account: '081-200-113', name: 'DOMINGO, ROMY', address: 'PUROK 4, ZONE 8', meter: '14200481', size: '1/2', classification: 'Domestic/Government', lastReading: 349, zone: '8' },
-    { account: '081-200-114', name: 'SALAZAR, GINA', address: 'PUROK 5, ZONE 8', meter: '14200518', size: '1/2', classification: 'Domestic/Government', lastReading: 372, zone: '8' },
-    { account: '091-200-115', name: 'OCAMPO, DANTE', address: 'PUROK 1, ZONE 9', meter: '14200555', size: '1/2', classification: 'Domestic/Government', lastReading: 395, zone: '9' },
-    { account: '091-200-116', name: 'PEREZ, LUZ', address: 'PUROK 2, ZONE 9', meter: '14200592', size: '1/2', classification: 'Domestic/Government', lastReading: 418, zone: '9' }
-  ],
+  customers: [],
   audit: [],         // who did what, when (append-only, see admin.js)
   staff: {},         // per username: last login, password changed
   loginFails: {},    // wrong-password counter per username
@@ -230,6 +231,11 @@ function fixOldData(data) {
   if (!data.staff || typeof data.staff !== 'object') data.staff = {};
   if (!data.loginFails || typeof data.loginFails !== 'object') data.loginFails = {};
   data.customers = (data.customers || []).filter(c => c.account !== '021-200-103');
+  if (!Array.isArray(data.migrations)) data.migrations = [];
+  if (!data.migrations.includes('remove-demo-consumers-v1')) {
+    data.customers = data.customers.filter(c => DEMO_CONSUMERS.get(c.account) !== c.name);
+    data.migrations.push('remove-demo-consumers-v1');
+  }
   (data.customers || []).forEach(c => { if (!c.zone) c.zone = '1'; });
   (data.bills || []).forEach(b => {
     if (!b.zone) { const c = data.customers.find(x => x.account === b.account); b.zone = c ? c.zone : ''; }
@@ -245,7 +251,7 @@ function loadData() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) return fixOldData(JSON.parse(raw));
   } catch (e) { /* storage blocked or corrupted: start fresh */ }
-  return JSON.parse(JSON.stringify(DEFAULT_DATA));
+  return fixOldData(JSON.parse(JSON.stringify(DEFAULT_DATA)));
 }
 
 function saveData() {
