@@ -51,14 +51,14 @@ function billText(bill) {
     rule,
     'COMPUTATION:',
     row('READING DATE:', fmtDate(bill.readingDate)),
-    row('PRESENT READING:', bill.present),
-    row('PREVIOUS READING:', bill.previous),
+    row('CURRENT READING:', formatNumber(bill.present)),
+    row('PREVIOUS READING:', formatNumber(bill.previous)),
     rule,
     row('AMOUNT:', money(bill.amount)),
     row('Minimum:', money(minimum))
   ];
   if (excess > 0) {
-    lines.push(row('Excess (' + Math.max(0, bill.consumption - cfg.minimumCubicMeters) + ' cu.m):', money(excess)));
+    lines.push(row('Excess (' + formatNumber(Math.max(0, bill.consumption - cfg.minimumCubicMeters)) + ' cu.m):', money(excess)));
   }
   lines.push(
     row('ADJUSTMENT:', '0.00'),
@@ -69,7 +69,7 @@ function billText(bill) {
     rule,
     row('DUE DATE:', fmtDate(bill.dueDate)),
     row('DISCONNECTION DATE:', fmtDate(bill.disconnectionDate)),
-    row('CONSUMPTION (cu.m.):', bill.consumption),
+    row('CONSUMPTION (cu.m.):', formatNumber(bill.consumption)),
     rule,
     'AMOUNT DUE IF PAID',
     row('ON OR BEFORE DUE DATE:', money(bill.total)),

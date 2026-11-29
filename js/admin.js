@@ -2,7 +2,7 @@
    admin.js - the Settings hub and the screens added on top of the original
    Settings (admin) tabs: Rates & Rules | Staff Accounts | Audit Log | Reports | Backup | My Profile
    Reports   : also a menu item for the Teller and the Cashier
-   My Profile: for every role (own details and activity); admin-only password changes
+   My Profile: for every role (own details, activity, and password changes)
    Also here : login protection (lock-out, idle time-out) and CSV download.
    ====================================================================== */
 
@@ -17,7 +17,7 @@ let reportMonth = today().slice(0, 7);
 const adminFilt = id => { const e = document.getElementById(id); return e ? e.value : ''; };
 const payDay = p => toIso(new Date(p.date));
 const fmtDateTime = iso => iso ? new Date(iso).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' }) : '';
-const staffInfo = role => (DATA.staff[role] = DATA.staff[role] || { lastLogin: null, previousLogin: null, passwordChangedAt: null });
+const staffInfo = username => (DATA.staff[username] = DATA.staff[username] || { lastLogin: null, previousLogin: null, passwordChangedAt: null });
 
 // CSV: cells that start with = + - @ are neutralised so Excel cannot run them as formulas
 function csvCell(v) {
@@ -48,14 +48,14 @@ function recordLoginFailure(username, known) {
 }
 function recordLoginSuccess(account) {
   delete DATA.loginFails[account.username];
-  const info = staffInfo(account.role);
+  const info = staffInfo(account.username);
   info.previousLogin = info.lastLogin;
   info.lastLogin = new Date().toISOString();
   audit('LOGIN', account.username, '', true, account.username, account.role);
 }
-function unlockAccount(role) {
+function unlockAccount(accountId) {
   if (!user || user.role !== 'admin') return;
-  const account = Object.values(USERS).find(u => u.role === role);
+  const account = Object.values(USERS).find(item => item.id === accountId);
   if (account) { delete DATA.loginFails[account.username]; audit('LOGIN UNLOCKED', account.username); }
   render();
 }
@@ -105,24 +105,32 @@ function staffAccountsCards() {
   if (!user || user.role !== 'admin') {
     return '<div class="card"><p class="form-error">Only the administrator can manage user accounts.</p></div>';
   }
-  const rows = Object.values(DEFAULT_USERS).map(defaultUser => {
-    const account = Object.values(USERS).find(u => u.role === defaultUser.role);
-    const info = staffInfo(defaultUser.role);
+  const accounts = Object.values(USERS).sort((a, b) =>
+    roleId(a.role) - roleId(b.role) || a.name.localeCompare(b.name) || a.username.localeCompare(b.username));
+  const rows = accounts.map(account => {
+    const info = staffInfo(account.username);
     const lock = loginLockMinutes(account.username);
-    return `<tr><td>${esc(defaultUser.name)}</td>
-      <td><input id="username-${defaultUser.role}" autocomplete="off" minlength="5" maxlength="15" value="${esc(account.username)}"></td>
-      <td><div class="password-field settings-password"><input id="password-${defaultUser.role}" type="password" autocomplete="new-password" minlength="8" maxlength="10" placeholder="8–10; blank keeps current"><button type="button" class="password-toggle" aria-label="Show password" title="Show password" onclick="togglePasswordVisibility('password-${defaultUser.role}',this)">${passwordVisibilityIcon(false)}</button></div></td>
+    return `<tr><td>${esc(account.name)}</td><td>${esc(roleLabel(account.role))}</td>
+      <td><input id="username-${account.id}" autocomplete="off" minlength="5" maxlength="15" value="${esc(account.username)}"></td>
+      <td><div class="password-field settings-password"><input id="password-${account.id}" type="password" autocomplete="new-password" minlength="8" maxlength="10" placeholder="8–10; blank keeps current"><button type="button" class="password-toggle" aria-label="Show password" title="Show password" onclick="togglePasswordVisibility('password-${account.id}',this)">${passwordVisibilityIcon(false)}</button></div></td>
       <td>${info.lastLogin ? esc(fmtDateTime(info.lastLogin)) : '<span class="mut">never</span>'}</td>
       <td>${info.passwordChangedAt ? esc(fmtDateTime(info.passwordChangedAt)) : '<span class="mut">not changed</span>'}</td>
-      <td>${lock ? `<span class="tag Unpaid">Locked ${lock} min</span> ${miniButton('Unlock', `unlockAccount('${defaultUser.role}')`)}` : '<span class="tag Paid">Active</span>'}</td></tr>`;
+      <td>${!account.active ? '<span class="tag Unpaid">Inactive</span>' : lock ? `<span class="tag Unpaid">Locked ${lock} min</span> ${miniButton('Unlock', `unlockAccount(${account.id})`)}` : '<span class="tag Paid">Active</span>'}</td></tr>`;
   }).join('');
   return `<div class="card"><h3>Staff accounts</h3>
-      <p class="mut">Each role has one account. Username: 5–15 characters. Password: 8–10 characters. Leave the password blank to keep it.
-      Only the administrator can change staff usernames and passwords here. After ${MAX_ATTEMPTS} wrong passwords a login is locked for ${LOCK_MINUTES} minutes (you can unlock it here).
+      <p class="mut">Each staff member has their own account; a role can have multiple users. Username: 5–15 characters. Password: 8–10 characters. Leave a password blank to keep it.
+      Only the administrator can manage accounts here. After ${MAX_ATTEMPTS} wrong passwords a login is locked for ${LOCK_MINUTES} minutes (you can unlock it here).
       Accounts are kept on this device only; this is not a server login. Passwords are never written to the audit log.</p>
-      <div class="tw"><table><tr><th>Role</th><th>Username</th><th>New password</th><th>Last login</th><th>Password changed</th><th>Status</th></tr>${rows}</table></div>
+      <div class="tw"><table><tr><th>Name</th><th>Role</th><th>Username</th><th>New password</th><th>Last login</th><th>Password changed</th><th>Status</th></tr>${rows}</table></div>
       <p id="userSettingsError" class="form-error" role="alert" aria-live="polite"></p>
-      <button class="p" onclick="saveUserAccounts()">Save staff accounts</button></div>`;
+      <button class="p" onclick="saveUserAccounts()">Save staff accounts</button></div>
+    <div class="card"><h3>Add staff account</h3><div class="g">
+      <label>Name<input id="newUserName" autocomplete="name" maxlength="60"></label>
+      <label>Role<select id="newUserRole">${ROLE_DEFINITIONS.map(role => `<option value="${role.key}">${esc(role.name)}</option>`).join('')}</select></label>
+      <label>Username (5–15 characters)<input id="newUserUsername" autocomplete="off" minlength="5" maxlength="15"></label>
+      <label>Password (8–10 characters)<input id="newUserPassword" type="password" autocomplete="new-password" minlength="8" maxlength="10"></label>
+    </div><p id="newUserError" class="form-error" role="alert" aria-live="polite"></p>
+      <button class="p" onclick="addStaffAccount()">Add user</button></div>`;
 }
 
 /* ---------------------------------------------------------- Audit log */
@@ -139,7 +147,7 @@ function auditRows() {
 function auditCard() {
   const names = [...new Set(DATA.audit.map(e => e.user))].sort();
   const refresh = `oninput="$('#audRows').innerHTML = auditRows()" onchange="$('#audRows').innerHTML = auditRows()"`;
-  return `<div class="card"><h3>Audit log (${DATA.audit.length} entries)</h3>
+  return `<div class="card"><h3>Audit log (${formatNumber(DATA.audit.length)} entries)</h3>
       <p class="mut">Every login, bill, payment, cash hand-over, deposit, change of rates or accounts, reprint and export is recorded here with who and when.
       Nobody can edit or delete entries. The latest 5,000 are kept; export the log as CSV regularly.</p>
       <div class="filters">
@@ -167,7 +175,7 @@ function zoneSummaryRows() {
   return ZONES.map(z => {
     const bills = DATA.bills.filter(b => (b.zone || (customerOf(b.account) || {}).zone) === z && (b.readingDate || '').slice(0, 7) === reportMonth);
     const unpaid = sumOf(bills.filter(isOpen), b => amountDueOn(b));
-    return [zoneLabel(z), customersInZone(z).length, bills.length, sumOf(bills, b => Number(b.consumption) || 0), money(sumOf(bills, b => b.total)), money(sumOf(bills, b => b.paid || 0)), money(unpaid)];
+    return [zoneLabel(z), formatNumber(customersInZone(z).length), formatNumber(bills.length), formatNumber(sumOf(bills, b => Number(b.consumption) || 0)), money(sumOf(bills, b => b.total)), money(sumOf(bills, b => b.paid || 0)), money(unpaid)];
   });
 }
 
@@ -180,14 +188,14 @@ function reportsBody() {
   const month = new Date(reportMonth + '-01T00:00:00').toLocaleDateString('en', { month: 'long', year: 'numeric' });
   return `<div class="card"><h3>Daily collection report</h3>
       <label>Date${datePicker('rpd', reportDate, 'setReportDate()')}<span id="rpdHint" class="field-hint" aria-live="polite"></span></label>
-      <div class="g"><div class="st"><b>${pays.length}</b><span>Receipts</span></div><div class="st"><b>${money(sumOf(pays, p => p.amountPaid))}</b><span>Total collected (PHP)</span></div></div>
+      <div class="g"><div class="st"><b>${formatNumber(pays.length)}</b><span>Receipts</span></div><div class="st"><b>${money(sumOf(pays, p => p.amountPaid))}</b><span>Total collected (PHP)</span></div></div>
       <div class="tw"><table><tr><th>OR no.</th><th>Account</th><th>Name</th><th>Billing month</th><th>Amount</th><th>Teller</th></tr>
         ${rows || '<tr><td colspan="6" class="mut">No payments on this date.</td></tr>'}</table></div>
       <button class="p" onclick="printCollectionReport()">Print / Save as PDF</button>
       <button class="s" onclick="exportCollectionCsv()">Export CSV</button></div>
     <div class="card"><h3>Cash hand-over and deposits on ${esc(fmtDate(reportDate))}</h3>
       <div class="tw"><table><tr><th>Hand-over no.</th><th>Teller</th><th>Receipts</th><th>Total</th><th>Counted</th><th>Status</th></tr>
-        ${cash.map(r => `<tr><td>${r.id}</td><td>${esc(r.teller)}</td><td>${r.receipts.length}</td><td>${money(r.total)}</td><td>${r.counted == null ? '' : money(r.counted)}</td><td class="${r.status}">${r.status}</td></tr>`).join('') || '<tr><td colspan="6" class="mut">No hand-overs on this date.</td></tr>'}</table></div>
+        ${cash.map(r => `<tr><td>${r.id}</td><td>${esc(r.teller)}</td><td>${formatNumber(r.receipts.length)}</td><td>${money(r.total)}</td><td>${r.counted == null ? '' : money(r.counted)}</td><td class="${r.status}">${r.status}</td></tr>`).join('') || '<tr><td colspan="6" class="mut">No hand-overs on this date.</td></tr>'}</table></div>
       ${user.role === 'teller' ? '' : `<div class="tw"><table><tr><th>Deposit no.</th><th>Bank</th><th>Slip no.</th><th>Amount</th></tr>
         ${deps.map(d => `<tr><td>${d.id}</td><td>${esc(d.bank)}</td><td>${esc(d.reference)}</td><td>${money(d.amount)}</td></tr>`).join('') || '<tr><td colspan="4" class="mut">No deposits on this date.</td></tr>'}</table></div>`}</div>
     <div class="card"><h3>Billing summary by zone</h3>
@@ -232,8 +240,7 @@ function printZoneSummary() {
    ====================================================================== */
 VIEWS.profile = () => {
   const account = USERS[user.username];
-  const info = staffInfo(user.role);
-  const isAdmin = user.role === 'admin';
+  const info = staffInfo(user.username);
   let accepted = null;
   try { accepted = JSON.parse(localStorage.getItem(TERMS_ACCEPTANCE_KEY) || '[]').filter(a => a.username === user.username).pop(); } catch (e) { /* ignore */ }
   const mine = DATA.audit.filter(e => e.user === user.username).slice(-15).reverse()
@@ -247,19 +254,16 @@ VIEWS.profile = () => {
       <tr><th>Password last changed</th><td>${info.passwordChangedAt ? esc(fmtDateTime(info.passwordChangedAt)) : '<span class="mut">not changed</span>'}</td></tr>
       <tr><th>Terms &amp; Privacy Notice</th><td>${accepted ? `accepted ${esc(fmtDateTime(accepted.acceptedAt))} (version ${esc(accepted.version)})` : '<span class="mut">no record</span>'}</td></tr>
     </table></div></div>
-    ${isAdmin ? `<div class="card"><h3>Change my password</h3>
+    <div class="card"><h3>Change my password</h3>
       ${pw('pf0', 'Current password', 'current-password')}${pw('pf1', 'New password (8–10 characters)', 'new-password')}${pw('pf2', 'Repeat new password', 'new-password')}
       <p id="profileMsg" class="form-error" role="alert" aria-live="polite"></p>
-      <button class="p" onclick="changeOwnPassword()">Save new password</button></div>` : ''}
+      <button class="p" onclick="changeOwnPassword()">Save new password</button></div>
     <div class="card"><h3>My recent activity</h3><div class="tw"><table><tr><th>When</th><th>Action</th><th>Target</th><th>Result</th></tr>
       ${mine || '<tr><td colspan="4" class="mut">Nothing yet.</td></tr>'}</table></div></div>`;
 };
 
 function changeOwnPassword() {
-  if (!user || user.role !== 'admin') {
-    appAlert('Only the administrator can change user passwords.');
-    return;
-  }
+  if (!user) return;
   const msg = $('#profileMsg');
   const fail = text => { msg.className = 'form-error'; msg.textContent = text; };
   const current = $('#pf0').value, next = $('#pf1').value, again = $('#pf2').value;
@@ -270,10 +274,12 @@ function changeOwnPassword() {
   if (next.length < 8 || next.length > 10) return fail('The new password must be 8–10 characters.');
   if (next === current) return fail('The new password must be different from the current one.');
   if (next !== again) return fail('The two new passwords do not match.');
-  const accounts = {};
-  Object.values(USERS).forEach(u => { accounts[u.role] = { username: u.username, password: u.role === user.role ? next : u.password }; });
+  const accounts = Object.values(USERS).map(u => ({
+    ...u,
+    password: u.username === user.username ? next : u.password
+  }));
   if (!saveUsers(accounts)) return fail('Could not save the new password on this device.');
-  staffInfo(user.role).passwordChangedAt = new Date().toISOString();
+  staffInfo(user.username).passwordChangedAt = new Date().toISOString();
   audit('PASSWORD CHANGED', user.username);
   ['pf0', 'pf1', 'pf2'].forEach(id => { $('#' + id).value = ''; });
   msg.className = 'form-success';

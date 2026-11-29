@@ -47,9 +47,10 @@ function restoreSession() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
     if (!saved || !saved.user) return;
-    const known = Object.values(USERS).some(u => u.name === saved.user.name && u.role === saved.user.role);
-    if (!known || sessionExpiredOnRefresh()) return;                                           // account no longer exists
-    const match = Object.values(USERS).find(u => u.name === saved.user.name && u.role === saved.user.role);
+    const match = saved.user.username
+      ? USERS[saved.user.username]
+      : Object.values(USERS).find(u => u.name === saved.user.name && u.role === saved.user.role);
+    if (!match || !match.active || sessionExpiredOnRefresh()) return;
     user = { username: match.username, name: match.name, role: match.role };
     tab = MENU[user.role].includes(saved.tab) ? saved.tab : 'dash';
   } catch (e) { user = null; }
@@ -86,7 +87,7 @@ function login(event) {
     return;
   }
   const account = USERS[username];
-  if (!account || account.password !== password) {
+  if (!account || !account.active || account.password !== password) {
     const nowLocked = recordLoginFailure(username, !!account);
     loginError = nowLocked ? `Too many wrong attempts. This login is locked for ${LOCK_MINUTES} minutes.` : 'Wrong username or password.';
     render();

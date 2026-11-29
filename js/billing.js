@@ -215,7 +215,7 @@ function turnOverCollections(teller) {
   list.forEach(p => { p.remittanceId = remittance.id; });
   cfg.nextRemittance = number + 1;
   DATA.remittances.push(remittance);
-  audit('CASH TURNED OVER', remittance.id, `PHP ${money(remittance.total)}, ${list.length} receipts`);
+  audit('CASH TURNED OVER', remittance.id, `PHP ${money(remittance.total)}, ${formatNumber(list.length)} receipts`);
   return remittance;
 }
 

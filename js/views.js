@@ -47,10 +47,10 @@ VIEWS.dash = () => {
       <div class="card"><h3>Reading progress</h3>
         <label>Reading month<input type="month" value="${esc(usageMonth)}" onchange="selectUsageMonth(this.value)"></label>
         <div class="g">
-          ${box(usageBills.length, 'Bills generated in ' + monthLabel)}
-          ${box(remainingReads, 'Consumers without a reading this month')}
-          ${box(totalUsage.toLocaleString() + ' cu.m', 'Usage recorded this month')}
-          ${box(DATA.customers.length, 'Consumers available to read')}
+          ${box(formatNumber(usageBills.length), 'Bills generated in ' + monthLabel)}
+          ${box(formatNumber(remainingReads), 'Consumers without a reading this month')}
+          ${box(formatNumber(totalUsage) + ' cu.m', 'Usage recorded this month')}
+          ${box(formatNumber(DATA.customers.length), 'Consumers available to read')}
         </div></div>
       ${quickLinks([['read', 'Start meter reading'], ['customers', 'View consumers'], ['records', 'View bills and records'], ['archive', 'Check unpaid archive']])}`;
   }
@@ -61,10 +61,10 @@ VIEWS.dash = () => {
     const ownRemittances = DATA.remittances.filter(r => r.teller === user.name);
     return `<div class="card"><h2>${roleName(role)} dashboard</h2><p>Record consumer payments and turn over collected cash to the cashier.</p></div>
       <div class="g">
-        ${box(ownPayments.length, 'Payments recorded by you')}
+        ${box(formatNumber(ownPayments.length), 'Payments recorded by you')}
         ${box(money(sumOf(ownPending, p => p.amountPaid)), 'Cash waiting for turn-over')}
-        ${box(ownRemittances.filter(r => r.status === 'Pending').length, 'Turn-overs awaiting cashier')}
-        ${box(open.length, 'Outstanding bills')}
+        ${box(formatNumber(ownRemittances.filter(r => r.status === 'Pending').length), 'Turn-overs awaiting cashier')}
+        ${box(formatNumber(open.length), 'Outstanding bills')}
       </div>
       ${quickLinks([['pay', 'Record a payment'], ['turnover', 'Turn over collections'], ['customers', 'Find a consumer'], ['reports', 'Open reports'], ['records', 'View records'], ['archive', 'Check unpaid archive']])}`;
   }
@@ -75,9 +75,9 @@ VIEWS.dash = () => {
     const depositedTotal = sumOf(DATA.deposits, d => d.amount);
     return `<div class="card"><h2>${roleName(role)} dashboard</h2><p>Receive cash hand-overs from tellers, reconcile amounts, and record bank deposits.</p></div>
       <div class="g">
-        ${box(pendingRemittances.length, 'Teller hand-overs to receive')}
+        ${box(formatNumber(pendingRemittances.length), 'Teller hand-overs to receive')}
         ${box(money(sumOf(pendingRemittances, r => r.total)), 'Expected cash to receive')}
-        ${box(receivedRemittances.length, 'Received hand-overs to deposit')}
+        ${box(formatNumber(receivedRemittances.length), 'Received hand-overs to deposit')}
         ${box(money(depositedTotal), 'Total recorded deposits')}
       </div>
       ${quickLinks([['deposit', 'Receive cash / record deposit'], ['reports', 'Open reports'], ['records', 'View records'], ['archive', 'Check unpaid archive']])}`;
@@ -103,27 +103,27 @@ VIEWS.dash = () => {
       <label>Reading month<input type="month" value="${esc(usageMonth)}" onchange="selectUsageMonth(this.value)"></label>
       <p class="mut">Usage is grouped by the bill reading date, not the exact calendar days water was consumed.</p>
       <div class="g">
-        ${box(totalUsage.toLocaleString() + ' cu.m', 'Total usage in ' + usageLabel)}
-        ${box(usageBills.length, 'Bills generated')}
+        ${box(formatNumber(totalUsage) + ' cu.m', 'Total usage in ' + usageLabel)}
+        ${box(formatNumber(usageBills.length), 'Bills generated')}
         ${box(usageBills.length ? (totalUsage / usageBills.length).toFixed(1) + ' cu.m' : '0.0 cu.m', 'Average per bill')}
-        ${box(topConsumers.length ? topConsumers[0].consumption.toLocaleString() + ' cu.m' : '0 cu.m', 'Highest consumer usage')}
+        ${box(topConsumers.length ? formatNumber(topConsumers[0].consumption) + ' cu.m' : '0 cu.m', 'Highest consumer usage')}
       </div>
       <div class="g" style="margin-top:14px;align-items:start">
         <div><h3>Highest usage consumers</h3><div class="tw"><table>
           <tr><th>Account</th><th>Name</th><th>Usage</th></tr>
-          ${topConsumers.map(c => `<tr><td>${esc(c.account)}</td><td>${esc(c.name)}</td><td>${c.consumption.toLocaleString()} cu.m</td></tr>`).join('') || '<tr><td colspan="3" class="mut">No readings for this month.</td></tr>'}
+          ${topConsumers.map(c => `<tr><td>${esc(c.account)}</td><td>${esc(c.name)}</td><td>${formatNumber(c.consumption)} cu.m</td></tr>`).join('') || '<tr><td colspan="3" class="mut">No readings for this month.</td></tr>'}
         </table></div></div>
         <div><h3>Usage by zone</h3><div class="tw"><table>
           <tr><th>Zone</th><th>Total usage</th></tr>
-          ${topZones.map(([zone, consumption]) => `<tr><td>${esc(zone === 'No zone' ? zone : zoneLabel(zone))}</td><td>${consumption.toLocaleString()} cu.m</td></tr>`).join('') || '<tr><td colspan="2" class="mut">No readings for this month.</td></tr>'}
+          ${topZones.map(([zone, consumption]) => `<tr><td>${esc(zone === 'No zone' ? zone : zoneLabel(zone))}</td><td>${formatNumber(consumption)} cu.m</td></tr>`).join('') || '<tr><td colspan="2" class="mut">No readings for this month.</td></tr>'}
         </table></div></div>
       </div></div>`;
   return `<div class="card"><h2>Administrator dashboard</h2><p>Manage billing operations, staff access, rates, reports, and device backups.</p></div>
     <div class="g">
-        ${box(DATA.customers.length, 'Consumers')}
-        ${box(DATA.bills.length, 'Bills generated')}
-        ${box(open.length, 'Outstanding bills')}
-      ${box(archivedAccounts().length, 'In archive (unpaid)')}
+        ${box(formatNumber(DATA.customers.length), 'Consumers')}
+        ${box(formatNumber(DATA.bills.length), 'Bills generated')}
+        ${box(formatNumber(open.length), 'Outstanding bills')}
+      ${box(formatNumber(archivedAccounts().length), 'In archive (unpaid)')}
       ${box(money(outstanding), 'Outstanding (PHP)')}
       ${box(money(collected), 'Collected (PHP)')}
       ${box(money(toTurnOver), 'With teller, not turned over')}
@@ -152,7 +152,7 @@ function customerRows(query = '') {
   return DATA.customers
     .filter(c => (c.account + c.name).toLowerCase().includes(q))
     .slice(0, 300)                                     // keep the screen fast
-    .map(c => `<tr><td>${esc(c.account)}</td><td>${esc(c.name)}</td><td>${esc(displayAddress(c.address))}</td><td>${esc(c.meter)}</td><td>${esc(c.classification)}</td><td>${c.connectionStartDate ? fmtDate(c.connectionStartDate) : 'Not set'}</td><td>${hasPreviousReading(c) ? c.lastReading : 'Not set'}</td><td>${miniButton('View records', `viewConsumerRecords('${esc(c.account)}')`)}</td></tr>`)
+    .map(c => `<tr><td>${esc(c.account)}</td><td>${esc(c.name)}</td><td>${esc(displayAddress(c.address))}</td><td>${esc(c.meter)}</td><td>${esc(c.classification)}</td><td>${c.connectionStartDate ? fmtDate(c.connectionStartDate) : 'Not set'}</td><td>${hasPreviousReading(c) ? formatNumber(c.lastReading) : 'Not set'}</td><td>${miniButton('View records', `viewConsumerRecords('${esc(c.account)}')`)}</td></tr>`)
     .join('');
 }
 
@@ -187,7 +187,7 @@ function addCustomerCard() {
 function uploadCard() {
   const p = importPreview;
   const preview = p ? `
-      <p>Ready: <b>${p.newCount}</b> new, <b>${p.existingCount}</b> already exist, <b>${p.invalid.length}</b> with problems.</p>
+      <p>Ready: <b>${formatNumber(p.newCount)}</b> new, <b>${formatNumber(p.existingCount)}</b> already exist, <b>${formatNumber(p.invalid.length)}</b> with problems.</p>
       ${p.invalid.slice(0, 5).map(b => `<p class="mut">Row ${b.rowNo}: ${esc(b.reason)}</p>`).join('')}
       <button class="p" onclick="applyImport()">Import now</button>
       <button class="s" onclick="importPreview=null;render()">Cancel</button>` : '';
@@ -204,7 +204,7 @@ VIEWS.customers = () => {
   if (consumerRecordAccount && customerOf(consumerRecordAccount)) return consumerRecordsCard();
   return `
     ${user.role === 'admin' ? addCustomerCard() + uploadCard() : ''}
-    <div class="card"><h3>Consumers (${DATA.customers.length})</h3>
+    <div class="card"><h3>Consumers (${formatNumber(DATA.customers.length)})</h3>
       <input placeholder="Search name or account" oninput="$('#custRows').innerHTML = customerRows(this.value)">
       <div class="tw"><table><tr><th>Account</th><th>Name</th><th>Address</th><th>Meter</th><th>Class</th><th>Connection start date</th><th>Last reading</th><th></th></tr>
       <tbody id="custRows">${customerRows()}</tbody></table></div></div>`;
@@ -229,7 +229,7 @@ function consumerRecordsCard() {
     const action = isOpen(bill) && canPay
       ? miniButton('Pay this month', `payConsumerBill('${esc(c.account)}','${esc(bill.no)}')`)
       : '';
-    return `<tr><td>${esc(billingMonthLabel(bill))}</td><td>${fmtDate(bill.readingDate)}</td><td>${bill.consumption} cu.m</td><td>${money(bill.total)}</td><td>${money(bill.paid || 0)}</td><td>${money(balance)}</td><td class="${esc(bill.status)}">${esc(bill.status)}</td><td>${action}</td></tr>`;
+    return `<tr><td>${esc(billingMonthLabel(bill))}</td><td>${fmtDate(bill.readingDate)}</td><td>${formatNumber(bill.consumption)} cu.m</td><td>${money(bill.total)}</td><td>${money(bill.paid || 0)}</td><td>${money(balance)}</td><td class="${esc(bill.status)}">${esc(bill.status)}</td><td>${action}</td></tr>`;
   }).join('');
   const paymentRows = payments.map(payment => {
     const bill = DATA.bills.find(b => b.no === payment.billNo);
@@ -418,14 +418,18 @@ function clearConsumerValidation() {
 }
 
 /* ------------------------------------------------------------ Meter reading */
+const meterReadingLabel = c => DATA.bills.some(b => b.account === c.account)
+  ? 'Previous reading'
+  : 'Start reading';
+
 VIEWS.read = () => {
   const c = selected && customerOf(selected);
   const form = c ? `
       <p><b>${esc(c.name)}</b> <span class="tag">${esc(c.classification)}</span><br>${esc(displayAddress(c.address))}<br>
-      Meter ${esc(c.meter)} | Starting/previous reading: <b>${hasPreviousReading(c) ? c.lastReading : 'Not set'}</b></p>
+      Meter ${esc(c.meter)} | ${meterReadingLabel(c)}: <b>${hasPreviousReading(c) ? formatNumber(c.lastReading) : 'Not set'}</b></p>
       ${!DATA.bills.some(b => b.account === c.account) ? '<p class="mut">This is the first bill for this consumer; a previous bill is not required. The saved starting meter reading is used to calculate usage.</p>' : ''}
       ${hasPreviousReading(c) ? `
-        <label>Present reading<input id="pr" type="number" min="0" inputmode="numeric" oninput="previewAmount()"><span id="prHint" class="field-hint" aria-live="polite"></span></label>
+        <label>Current reading<input id="pr" type="number" min="0" inputmode="numeric" oninput="previewAmount()"><span id="prHint" class="field-hint" aria-live="polite"></span></label>
         <label>Reading date${datePicker('rd', today(), 'validateReadingDate()')}<span id="rdHint" class="field-hint" aria-live="polite"></span></label>
         <label>Remarks (optional)<input id="rm"></label>
         <p id="pv" class="mut"></p>
@@ -437,7 +441,7 @@ VIEWS.read = () => {
       <label>Zone being read
         <select onchange="chooseZone(this.value)">
           <option value="" ${zone ? '' : 'selected'}>Select zone</option>
-          ${zoneChoices().map(z => `<option value="${z}" ${z === zone ? 'selected' : ''}>${zoneLabel(z)} (${customersInZone(z).length})</option>`).join('')}
+          ${zoneChoices().map(z => `<option value="${z}" ${z === zone ? 'selected' : ''}>${zoneLabel(z)} (${formatNumber(customersInZone(z).length)})</option>`).join('')}
         </select></label>
       ${zone ? `<input list="cl" placeholder="Account no. or consumer name in ${zoneLabel(zone)}" onchange="selectCustomer(this.value)" value="${c ? esc(c.account) : ''}">
       ${customerDatalist(customersInZone(zone))}` : '<p class="mut">Choose the zone first. Only the consumers of that zone will be listed.</p>'}${form}</div>
@@ -449,7 +453,7 @@ VIEWS.read = () => {
 /* The digital version of the paper Meter Reading Card (Form BC-15) */
 function readingCard(c) {
   const rows = DATA.bills.filter(b => b.account === c.account).slice(-12).reverse()
-    .map(b => `<tr><td>${fmtDate(b.readingDate)}</td><td>${esc(b.zone || '')}</td><td>${b.present}</td><td>${b.consumption}</td><td>${money(b.amount)}</td><td>${esc(b.remarks || '')}</td><td>${esc(b.readBy)}</td></tr>`).join('');
+    .map(b => `<tr><td>${fmtDate(b.readingDate)}</td><td>${esc(b.zone || '')}</td><td>${formatNumber(b.present)}</td><td>${formatNumber(b.consumption)}</td><td>${money(b.amount)}</td><td>${esc(b.remarks || '')}</td><td>${esc(b.readBy)}</td></tr>`).join('');
   return `<div class="card"><h3>Meter reading card</h3>
       <div class="tw"><table><tr><th>Date</th><th>Zone</th><th>Reading</th><th>Cu.m</th><th>Amount</th><th>Remarks</th><th>Read by</th></tr>
       ${rows || '<tr><td colspan="7" class="mut">No readings yet.</td></tr>'}</table></div></div>`;
@@ -477,13 +481,13 @@ function zoneListCard(z) {
   const paying = tab === 'pay';
   const rows = customersInZone(z).map(c => {
     const bills = openBillsOf(c.account);
-    const last = paying ? (bills.length ? bills.length + ' unpaid month(s)' : '<span class="mut">No unpaid bills</span>') : c.lastReading;
-    return `<tr><td>${esc(c.account)}</td><td>${esc(c.name)}</td><td>${esc(displayAddress(c.address))}</td><td>${last}</td>
+    const last = paying ? (bills.length ? formatNumber(bills.length) + ' unpaid month(s)' : '<span class="mut">No unpaid bills</span>') : formatNumber(c.lastReading);
+    return `<tr><td>${esc(c.account)}</td><td>${esc(c.name)}</td><td>${esc(displayAddress(c.address))}</td><td>${esc(c.classification)}</td><td>${last}</td>
       <td>${miniButton(paying ? 'Select' : 'Read', `selectCustomer('${esc(c.account)}')`)}</td></tr>`;
   }).join('');
-  return `<div class="card"><h3>Consumers in ${zoneLabel(z)} (${customersInZone(z).length})</h3><div class="tw"><table>
-    <tr><th>Account</th><th>Name</th><th>Address</th><th>${paying ? 'Unpaid months' : 'Previous reading'}</th><th></th></tr>
-    ${rows || '<tr><td colspan="5" class="mut">No consumers in this zone yet.</td></tr>'}</table></div></div>`;
+  return `<div class="card"><h3>Consumers in ${zoneLabel(z)} (${formatNumber(customersInZone(z).length)})</h3><div class="tw"><table>
+    <tr><th>Account</th><th>Name</th><th>Address</th><th>Classification</th><th>${paying ? 'Unpaid months' : 'Previous reading'}</th><th></th></tr>
+    ${rows || '<tr><td colspan="6" class="mut">No consumers in this zone yet.</td></tr>'}</table></div></div>`;
 }
 
 function selectCustomer(text) {
@@ -548,7 +552,7 @@ function previewAmount() {
   hint.textContent = '';
   const consumption = present - c.lastReading;
   try {
-    $('#pv').innerHTML = `Consumption <b>${consumption} cu.m</b> | Amount <b>PHP ${money(computeAmount(consumption, c.classification))}</b> (this month's bill only)`;
+    $('#pv').innerHTML = `Consumption <b>${formatNumber(consumption)} cu.m</b> | Amount <b>PHP ${money(computeAmount(consumption, c.classification))}</b> (this month's bill only)`;
   } catch (e) {
     $('#pv').innerHTML = `<span class="Unpaid">${esc(e.message)}</span>`;
   }
@@ -593,7 +597,7 @@ function submitReading() {
   if (!Number.isInteger(present) || present < 0 || present < c.lastReading) {
     $('#pr').classList.add('invalid');
     $('#pr').setAttribute('aria-invalid', 'true');
-    $('#prHint').textContent = `Enter a whole number equal to or greater than the previous reading (${c.lastReading}).`;
+    $('#prHint').textContent = `Enter a whole number equal to or greater than the previous reading (${formatNumber(c.lastReading)}).`;
     $('#pr').focus();
     return;
   }
@@ -632,24 +636,29 @@ VIEWS.pay = () => {
       <div class="tw"><table><tr><th>Month</th><th>Bill</th><th>Amount due today</th></tr>${rows}</table></div>
       <p>Total due today: <span class="big">PHP ${money(totalDue)}</span></p>
       <p class="mut">Payment is applied oldest month first. If the tendered amount is less than the total, remaining months stay unpaid. Any extra is returned as change.</p>
-      <label>Amount tendered<input id="tn" type="number" step="0.01" inputmode="decimal"></label>
+      <label>Amount tendered<input id="tn" type="number" step="0.01" inputmode="decimal" oninput="updatePaymentChange(this, ${totalDue})"></label>
+      <p class="mut" id="changeEstimate" aria-live="polite">Enter amount tendered to calculate change.</p>
       <button type="button" class="p" onclick="submitAllPayments()">Pay all</button></div>`;
   }
   if (c && bill) {
     const late = today() > bill.dueDate ? ` + ${bill.latePercent}% late charge` : '';
+    const due = amountDueOn(bill);
     body = `<div class="card"><h3>Pay ${esc(billingMonthLabel(bill))}</h3>
       <p><b>${esc(c.name)}</b> ${isArchived(c.account) ? '<span class="tag Unpaid">In archive</span>' : ''}<br>Bill ${bill.no} | Due ${fmtDate(bill.dueDate)}</p>
-      <div class="mut">Amount due today</div><div class="big">PHP ${money(amountDueOn(bill))}</div>
+      <div class="mut">Amount due today</div><div class="big">PHP ${money(due)}</div>
       <p class="mut">Current ${money(bill.amount)} + arrears ${money(bill.arrears)}${late}</p>
-      <label>Amount tendered<input id="tn" type="number" step="0.01" inputmode="decimal"></label>
+      <label>Amount tendered<input id="tn" type="number" step="0.01" inputmode="decimal" oninput="updatePaymentChange(this, ${due})"></label>
+      <p class="mut" id="changeEstimate" aria-live="polite">Enter amount tendered to calculate change.</p>
       <button type="button" class="p" onclick="submitPayment()">Record payment and show receipt</button></div>`;
   }
   const billRows = bills.map(monthBill => {
     const due = isOpen(monthBill) ? money(amountDueOn(monthBill))
       : monthBill.status === 'Rolled' ? 'Included in later bill'
         : money(Math.max(0, monthBill.total - monthBill.paid));
-    const actions = `${isOpen(monthBill) ? miniButton(monthBill.no === selectedBillNo ? 'Selected' : 'Pay this month', `selectBillForPayment('${monthBill.no}')`) : ''} ${miniButton('Print bill', `reprintBill('${monthBill.no}')`)}`;
-    return `<tr><td>${esc(billingMonthLabel(monthBill))}</td><td>${fmtDate(monthBill.readingDate)}</td><td>${monthBill.consumption} cu.m</td><td>${due}</td><td class="${monthBill.status}">${esc(monthBill.status)}</td><td>${actions}</td></tr>`;
+    const actions = isOpen(monthBill)
+      ? miniButton(monthBill.no === selectedBillNo ? 'Selected' : 'Pay this month', `selectBillForPayment('${monthBill.no}')`)
+      : '';
+    return `<tr><td>${esc(billingMonthLabel(monthBill))}</td><td>${fmtDate(monthBill.readingDate)}</td><td>${formatNumber(monthBill.consumption)} cu.m</td><td>${due}</td><td class="${monthBill.status}">${esc(monthBill.status)}</td><td>${actions}</td></tr>`;
   }).join('');
   const payAllButton = c && openBills.length && MENU[user.role].includes('pay')
     ? `<button class="p" onclick="payConsumerAll('${esc(c.account)}')">Pay all (${money(sumOf(openBills, monthBill => amountDueOn(monthBill)))})</button>`
@@ -665,7 +674,7 @@ VIEWS.pay = () => {
       <label>Consumer zone
         <select onchange="chooseZone(this.value)">
           <option value="" ${zone ? '' : 'selected'}>Select zone</option>
-          ${zoneChoices().map(z => `<option value="${z}" ${z === zone ? 'selected' : ''}>${zoneLabel(z)} (${customersInZone(z).length})</option>`).join('')}
+          ${zoneChoices().map(z => `<option value="${z}" ${z === zone ? 'selected' : ''}>${zoneLabel(z)} (${formatNumber(customersInZone(z).length)})</option>`).join('')}
         </select></label>
       ${zone ? `<input list="cl" placeholder="Account no. or consumer name in ${zoneLabel(zone)}" onchange="selectCustomer(this.value)" value="${c ? esc(c.account) : ''}">
       ${customerDatalist(customersInZone(zone))}` : '<p class="mut">Choose the zone first. Only the consumers of that zone will be listed.</p>'}${body}</div>
@@ -693,6 +702,23 @@ function selectBillForPayment(billNo) {
   lastReceipt = null;
   reprintText = '';
   render();
+}
+
+function updatePaymentChange(input, due) {
+  const estimate = document.getElementById('changeEstimate');
+  const tendered = input.value === '' ? NaN : Number(input.value);
+  if (!estimate) return;
+  if (!Number.isFinite(tendered) || tendered < 0) {
+    estimate.textContent = 'Enter amount tendered to calculate change.';
+    return;
+  }
+
+  const change = round2(tendered - due);
+  estimate.textContent = change > 0
+    ? `Change: PHP ${money(change)}`
+    : change < 0
+      ? `Change: PHP 0.00 (balance remaining: PHP ${money(Math.abs(change))})`
+      : 'Change: PHP 0.00';
 }
 
 function submitPayment() {
@@ -725,7 +751,7 @@ VIEWS.turnover = () => {
   const mine = uncollectedBy(user.name);
   const rows = mine.map(p => `<tr><td>${p.or}</td><td>${esc(p.account)}</td><td>${fmtDate(p.date)}</td><td>${money(p.amountPaid)}</td></tr>`).join('');
   const history = [...DATA.remittances].reverse().filter(r => r.teller === user.name).slice(0, 30)
-    .map(r => `<tr><td>${r.id}</td><td>${fmtDate(r.date)}</td><td>${r.receipts.length}</td><td>${money(r.total)}</td><td>${r.counted == null ? '' : money(r.counted)}</td><td class="${r.status}">${r.status}</td></tr>`).join('');
+    .map(r => `<tr><td>${r.id}</td><td>${fmtDate(r.date)}</td><td>${formatNumber(r.receipts.length)}</td><td>${money(r.total)}</td><td>${r.counted == null ? '' : money(r.counted)}</td><td class="${r.status}">${r.status}</td></tr>`).join('');
   return `<div class="card"><h3>Collections to turn over to the cashier</h3>
       <div class="tw"><table><tr><th>OR</th><th>Account</th><th>Date</th><th>Amount</th></tr>
       ${rows || '<tr><td colspan="4" class="mut">Nothing to turn over.</td></tr>'}</table></div>
@@ -742,7 +768,7 @@ function submitTurnover() {
   const total = sumOf(pending, p => p.amountPaid);
   showAppConfirmation(
     'Confirm turn-over',
-    `Turn over PHP ${money(total)} (${pending.length} receipts) to the cashier?`,
+    `Turn over PHP ${money(total)} (${formatNumber(pending.length)} receipts) to the cashier?`,
     completeTurnover
   );
 }
@@ -751,7 +777,7 @@ function completeTurnover() {
   try {
     const r = turnOverCollections(user.name);
     render();
-    showAppDialog('Turn-over complete', `Turned over PHP ${money(r.total)} (${r.receipts.length} receipts) to the cashier. Turn-over no. ${r.id}.`);
+    showAppDialog('Turn-over complete', `Turned over PHP ${money(r.total)} (${formatNumber(r.receipts.length)} receipts) to the cashier. Turn-over no. ${r.id}.`);
   } catch (e) { appAlert(e.message, 'Unable to turn over collections'); }
 }
 
@@ -759,12 +785,12 @@ function completeTurnover() {
 VIEWS.deposit = () => {
   const pending = DATA.remittances.filter(r => r.status === 'Pending');
   const received = DATA.remittances.filter(r => r.status === 'Received');
-  const pendingRows = pending.map(r => `<tr><td>${r.id}</td><td>${esc(r.teller)}</td><td>${fmtDate(r.date)}</td><td>${r.receipts.length}</td><td>${money(r.total)}</td>
+  const pendingRows = pending.map(r => `<tr><td>${r.id}</td><td>${esc(r.teller)}</td><td>${fmtDate(r.date)}</td><td>${formatNumber(r.receipts.length)}</td><td>${money(r.total)}</td>
       <td><input id="cnt-${r.id}" type="number" step="0.01" value="${r.total}"></td>
       <td><button class="p" style="margin:0;padding:6px 10px" onclick="submitReceive('${r.id}')">Receive</button></td></tr>`).join('');
   const receivedRows = received.map(r => `<tr><td>${r.id}</td><td>${esc(r.teller)}</td><td>${money(r.total)}</td><td>${money(r.counted)}</td><td>${money(r.counted - r.total)}</td></tr>`).join('');
   const depositRows = [...DATA.deposits].reverse().slice(0, 30)
-    .map(d => `<tr><td>${d.id}</td><td>${fmtDate(d.date)}</td><td>${esc(d.bank)}</td><td>${esc(d.reference)}</td><td>${d.remittanceIds.length}</td><td>${money(d.amount)}</td></tr>`).join('');
+    .map(d => `<tr><td>${d.id}</td><td>${fmtDate(d.date)}</td><td>${esc(d.bank)}</td><td>${esc(d.reference)}</td><td>${formatNumber(d.remittanceIds.length)}</td><td>${money(d.amount)}</td></tr>`).join('');
   return `<div class="card"><h3>1. Receive cash from tellers</h3><div class="tw"><table>
       <tr><th>No.</th><th>Teller</th><th>Date</th><th>Receipts</th><th>Total</th><th>Counted</th><th></th></tr>
       ${pendingRows || '<tr><td colspan="7" class="mut">No turn-overs waiting.</td></tr>'}</table></div></div>
@@ -819,16 +845,16 @@ function archiveRows(query = '') {
     .filter(a => (a.customer.account + a.customer.name).toLowerCase().includes(q))
     .slice(0, 300)
     .map(a => `<tr><td>${a.rank}</td><td>${esc(a.customer.account)}</td><td>${esc(a.customer.name)}</td><td>${esc(displayAddress(a.customer.address))}</td>
-      <td>${fmtDate(a.since)}</td><td><b class="Unpaid">${a.days}</b></td><td>${money(a.due)}</td></tr>`).join('');
+      <td>${fmtDate(a.since)}</td><td><b class="Unpaid">${formatNumber(a.days)}</b></td><td>${money(a.due)}</td></tr>`).join('');
 }
 
 VIEWS.archive = () => {
   const list = archivedAccounts();
   const longest = list[0];
   const summary = longest
-    ? `<div class="g"><div class="st"><b>${list.length}</b><span>Consumers in archive</span></div>
+    ? `<div class="g"><div class="st"><b>${formatNumber(list.length)}</b><span>Consumers in archive</span></div>
         <div class="st"><b>${money(sumOf(list, a => a.due))}</b><span>Total unpaid (PHP)</span></div>
-        <div class="st"><b>${longest.days} days</b><span>Longest unpaid: ${esc(longest.customer.name)}</span></div></div>` : '';
+        <div class="st"><b>${formatNumber(longest.days)} days</b><span>Longest unpaid: ${esc(longest.customer.name)}</span></div></div>` : '';
   return `<div class="card"><h3>Archive: consumers who have not paid</h3>
       <p class="mut">A consumer is moved here automatically when their bill is still unpaid after the disconnection date,
       and is removed automatically once the bill is paid in full. The longest unpaid is listed first.</p>
@@ -858,9 +884,9 @@ function recordRows(query = recordsSearch) {
         fmtDate(b.readingDate), b.consumption, b.total, b.status
       ].join(' ').toLowerCase().includes(q))
       .slice(0, 300)
-      .map(b => `<tr><td>${b.no}</td><td>${esc(billingMonthLabel(b))}</td><td>${esc(b.account)}</td><td>${fmtDate(b.readingDate)}</td><td>${b.consumption}</td><td>${money(b.total)}</td>
-        <td class="${b.status}">${b.status}</td><td>${miniButton('Reprint', `reprintBill('${b.no}')`)}</td></tr>`).join('');
-    return bills || `<tr><td colspan="8" class="mut">${hasFilters ? 'No bills match your filters.' : 'No bills yet.'}</td></tr>`;
+      .map(b => `<tr><td>${b.no}</td><td>${esc(billingMonthLabel(b))}</td><td>${esc(b.account)}</td><td>${fmtDate(b.readingDate)}</td><td>${formatNumber(b.consumption)}</td><td>${money(b.total)}</td>
+        <td class="${b.status}">${b.status}</td></tr>`).join('');
+    return bills || `<tr><td colspan="7" class="mut">${hasFilters ? 'No bills match your filters.' : 'No bills yet.'}</td></tr>`;
   }
   const payments = [...DATA.payments].reverse()
     .filter(p => {
@@ -899,7 +925,7 @@ function updateRecordsDates() {
 
 VIEWS.records = () => {
   const head = recordsTab === 'bills'
-    ? '<tr><th>Bill</th><th>Billing month</th><th>Account</th><th>Reading date</th><th>Cu.m</th><th>Total</th><th>Status</th><th></th></tr>'
+    ? '<tr><th>Bill</th><th>Billing month</th><th>Account</th><th>Reading date</th><th>Cu.m</th><th>Total</th><th>Status</th></tr>'
     : '<tr><th>OR</th><th>Billing month</th><th>Account</th><th>Payment date</th><th>Paid</th><th>Balance</th><th>Teller</th><th></th></tr>';
   return `${reprintText ? printCard(reprintText) : ''}
     <div class="card records-page"><h3>Bills and receipts</h3>
@@ -918,16 +944,6 @@ VIEWS.records = () => {
 };
 
 function setRecordsTab(name) { recordsTab = name; render(); }
-function reprintBill(no) {
-  const bill = DATA.bills.find(b => b.no === no);
-  if (!bill) return appAlert('Bill not found.');
-  audit('BILL REPRINTED', no);
-  try { reprintText = billText(bill); }
-  catch (e) { return appAlert(e.message, 'Unable to reprint bill'); }
-  lastReceipt = null;
-  render();
-  window.scrollTo(0, 0);
-}
 function reprintReceipt(or) { audit('RECEIPT REPRINTED', or); reprintText = receiptText(DATA.payments.find(p => p.or === or)); lastReceipt = null; render(); window.scrollTo(0, 0); }
 
 /* ----------------------------------------------------------------- Settings */
@@ -957,52 +973,102 @@ function settingsCards() {
 
 function saveUserAccounts() {
   if (!user || user.role !== 'admin') return appAlert('Only the administrator can change user accounts.');
-  const accounts = {};
+  const originalAccounts = Object.values(USERS).map(account => ({ ...account }));
+  const currentUserId = USERS[user.username] && USERS[user.username].id;
+  const accounts = [];
   const usernames = new Set();
-  for (const defaultUser of Object.values(DEFAULT_USERS)) {
-    const username = $('#username-' + defaultUser.role).value.trim().toLowerCase();
-    const newPassword = $('#password-' + defaultUser.role).value;
+  for (const current of Object.values(USERS)) {
+    const usernameField = $('#username-' + current.id);
+    const passwordField = $('#password-' + current.id);
+    const username = usernameField.value.trim().toLowerCase();
+    const newPassword = passwordField.value;
     if (!username) {
-      $('#userSettingsError').textContent = `Enter a username for ${defaultUser.name}.`;
-      $('#username-' + defaultUser.role).focus();
+      $('#userSettingsError').textContent = `Enter a username for ${current.name}.`;
+      usernameField.focus();
       return;
     }
     if (username.length < 5 || username.length > 15) {
       $('#userSettingsError').textContent = 'Each username must be 5–15 characters.';
-      $('#username-' + defaultUser.role).focus();
+      usernameField.focus();
       return;
     }
     if (usernames.has(username)) {
       $('#userSettingsError').textContent = 'Each user must have a different username.';
-      $('#username-' + defaultUser.role).focus();
+      usernameField.focus();
       return;
     }
     usernames.add(username);
-    const current = Object.values(USERS).find(account => account.role === defaultUser.role);
     if (newPassword && (newPassword.length < 8 || newPassword.length > 10)) {
-      $('#userSettingsError').textContent = `The new password for ${defaultUser.name} must be 8–10 characters.`;
-      $('#password-' + defaultUser.role).focus();
+      $('#userSettingsError').textContent = `The new password for ${current.name} must be 8–10 characters.`;
+      passwordField.focus();
       return;
     }
     if (!newPassword && (current.password.length < 8 || current.password.length > 10)) {
-      $('#userSettingsError').textContent = `Set a new password of 8–10 characters for ${defaultUser.name}.`;
-      $('#password-' + defaultUser.role).focus();
+      $('#userSettingsError').textContent = `Set a new password of 8–10 characters for ${current.name}.`;
+      passwordField.focus();
       return;
     }
-    accounts[defaultUser.role] = {
+    accounts.push({
+      ...current,
       username,
       password: newPassword || current.password
-    };
+    });
   }
   if (!saveUsers(accounts)) {
     $('#userSettingsError').textContent = 'Could not save user accounts on this device.';
     return;
   }
+  const updatedUser = accounts.find(account => account.id === currentUserId);
+  if (updatedUser) {
+    user = { username: updatedUser.username, name: updatedUser.name, role: updatedUser.role };
+    saveSession();
+  }
   audit('ACCOUNTS CHANGED', 'usernames / passwords', 'passwords are never written to the log');
-  Object.values(DEFAULT_USERS).forEach(d => { if ($('#password-' + d.role) && $('#password-' + d.role).value) staffInfo(d.role).passwordChangedAt = new Date().toISOString(); });
+  accounts.forEach(account => {
+    const previous = originalAccounts.find(current => current.id === account.id);
+    if (previous && previous.username !== account.username) {
+      if (DATA.staff[previous.username]) {
+        DATA.staff[account.username] = DATA.staff[previous.username];
+        delete DATA.staff[previous.username];
+      }
+      if (DATA.loginFails[previous.username]) {
+        DATA.loginFails[account.username] = DATA.loginFails[previous.username];
+        delete DATA.loginFails[previous.username];
+      }
+    }
+    if ($('#password-' + account.id).value) staffInfo(account.username).passwordChangedAt = new Date().toISOString();
+  });
   saveData();
   render();
   appAlert('User accounts saved.');
+}
+
+function addStaffAccount() {
+  if (!user || user.role !== 'admin') return appAlert('Only the administrator can add user accounts.');
+  const error = $('#newUserError');
+  const name = $('#newUserName').value.trim();
+  const username = $('#newUserUsername').value.trim().toLowerCase();
+  const password = $('#newUserPassword').value;
+  const role = $('#newUserRole').value;
+  const fail = (message, field) => {
+    error.textContent = message;
+    field.focus();
+  };
+  if (!name) return fail("Enter the staff member's name.", $('#newUserName'));
+  if (!ROLE_DEFINITIONS.some(item => item.key === role)) return fail('Choose a valid role.', $('#newUserRole'));
+  if (username.length < 5 || username.length > 15) return fail('Username must be 5–15 characters.', $('#newUserUsername'));
+  if (USERS[username]) return fail('That username is already in use.', $('#newUserUsername'));
+  if (password.length < 8 || password.length > 10) return fail('Password must be 8–10 characters.', $('#newUserPassword'));
+  const id = Math.max(0, ...Object.values(USERS).map(account => account.id)) + 1;
+  const account = { id, username, password, name, role, active: true };
+  if (!saveUsers([...Object.values(USERS), account])) {
+    error.textContent = 'Could not add the account on this device.';
+    return;
+  }
+  audit('ACCOUNT ADDED', username, `${name}, ${roleLabel(role)}`);
+  saveData();
+  render();
+  appAlert('User account added.');
 }
 
 function saveSettings() {

@@ -11,10 +11,13 @@ const $ = selector => document.querySelector(selector);
 
 // Escape text before putting it inside HTML (prevents broken pages)
 const esc = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const displayAddress = address => String(address || '').replace(/^\s*purok\s+/i, '');
+const displayAddress = address => String(address || '')
+  .replace(/^\s*(?:purok\s+)?\d+\s*,\s*(?=zone\b)/i, '')
+  .replace(/^\s*purok\s+/i, '');
 
 const round2 = n => Math.round(n * 100) / 100;     // keep money to 2 decimals
-const money = n => round2(n).toFixed(2);           // 154 -> "154.00"
+const formatNumber = n => Number(n).toLocaleString('en-US');
+const money = n => round2(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); // 154 -> "154.00"
 const sumOf = (list, pick) => round2(list.reduce((total, item) => total + pick(item), 0));
 
 // Dates are stored as "YYYY-MM-DD" text. Local time is used on purpose:
@@ -37,13 +40,26 @@ function fmtDate(iso) {                              // "2026-02-05" -> "02/05/2
   return `${m}/${d}/${y.slice(2)}`;
 }
 
-/* ---------- accounts (demo only: stored in the code, not secure) ---------- */
-const DEFAULT_USERS = {
-  admin:   { username: 'admin',   password: 'admin123',   name: 'Administrator', role: 'admin' },
-  reader:  { username: 'reader',  password: 'reader123',  name: 'Meter Reader',  role: 'reader' },
-  teller:  { username: 'teller',  password: 'teller123',  name: 'Teller',       role: 'teller' },
-  cashier: { username: 'cashier', password: 'cashier123', name: 'Cashier',      role: 'cashier' }
+/* ---------- role-based accounts (stored on this device, not server-secured) ---------- */
+const ROLE_DEFINITIONS = [
+  { id: 1, key: 'admin', name: 'Admin' },
+  { id: 2, key: 'cashier', name: 'Cashier' },
+  { id: 3, key: 'reader', name: 'Meter Reader' },
+  { id: 4, key: 'teller', name: 'Teller' }
+];
+const ROLE_PERMISSION_TABS = ['customers', 'read', 'pay', 'turnover', 'deposit', 'archive', 'records', 'reports'];
+const DEFAULT_ROLE_PERMISSIONS = {
+  admin: ROLE_PERMISSION_TABS.slice(),
+  cashier: ['deposit', 'reports'],
+  reader: ['customers', 'read'],
+  teller: ['customers', 'pay', 'turnover', 'reports']
 };
+const DEFAULT_USERS = [
+  { id: 1, username: 'admin', password: 'admin123', name: 'Administrator', role: 'admin', active: true },
+  { id: 2, username: 'reader', password: 'reader123', name: 'Meter Reader', role: 'reader', active: true },
+  { id: 3, username: 'teller', password: 'teller123', name: 'Teller', role: 'teller', active: true },
+  { id: 4, username: 'cashier', password: 'cashier123', name: 'Cashier', role: 'cashier', active: true }
+];
 const LEGACY_USERS = {
   admin: { username: 'admin', password: 'admin123' },
   reader: { username: 'reader', password: 'reader123' },
@@ -51,7 +67,8 @@ const LEGACY_USERS = {
   cashier: { username: 'cashier', password: 'cashier123' }
 };
 const USER_STORAGE_KEY = 'swd-billing-users-v1';
-const USERS = {};
+const USERS = Object.create(null);
+let ROLE_PERMISSIONS = JSON.parse(JSON.stringify(DEFAULT_ROLE_PERMISSIONS));
 
 function loadUsers() {
   let saved = {};
@@ -60,40 +77,63 @@ function loadUsers() {
   } catch (e) {
     throw new Error('Could not load user accounts from this device.');
   }
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) saved = {};
   Object.keys(USERS).forEach(username => delete USERS[username]);
-  let migrated = false;
-  Object.values(DEFAULT_USERS).forEach(defaultUser => {
-    const stored = saved[defaultUser.role];
-    const legacy = LEGACY_USERS[defaultUser.role];
-    if (stored && stored.username === legacy.username && stored.password === legacy.password) {
-      saved[defaultUser.role] = { username: defaultUser.username, password: defaultUser.password };
-      migrated = true;
-    } else if (stored && typeof stored.password === 'string' && (stored.password.length < 8 || stored.password.length > 10)) {
-      const username = typeof stored.username === 'string' && stored.username.trim().length >= 5 && stored.username.trim().length <= 15
-        ? stored.username.trim().toLowerCase()
+  const isNewFormat = Array.isArray(saved.accounts);
+  const accounts = isNewFormat
+    ? saved.accounts
+    : DEFAULT_USERS.map(defaultUser => {
+      const current = saved[defaultUser.role] || {};
+      const legacy = LEGACY_USERS[defaultUser.role];
+      const isUnchangedLegacy = current.username === legacy.username && current.password === legacy.password;
+      const username = typeof current.username === 'string' && current.username.trim().length >= 5 && current.username.trim().length <= 15
+        ? current.username.trim().toLowerCase()
         : defaultUser.username;
-      saved[defaultUser.role] = { username, password: defaultUser.password };
-      migrated = true;
-    }
-    const storedUsername = saved[defaultUser.role] && saved[defaultUser.role].username;
-    if (typeof storedUsername === 'string' && (storedUsername.trim().length < 5 || storedUsername.trim().length > 15)) {
-      saved[defaultUser.role] = {
-        ...saved[defaultUser.role],
-        username: defaultUser.username
-      };
-      migrated = true;
-    }
-    const current = saved[defaultUser.role];
-    const username = current && typeof current.username === 'string' ? current.username.trim().toLowerCase() : defaultUser.username;
-    const password = current && typeof current.password === 'string' ? current.password : defaultUser.password;
-    USERS[username] = { ...defaultUser, username, password };
+      const password = isUnchangedLegacy || typeof current.password !== 'string'
+        || current.password.length < 8 || current.password.length > 10
+        ? defaultUser.password : current.password;
+      return { ...defaultUser, username, password };
+    });
+  const userIds = new Set();
+  let nextUserId = 1;
+  accounts.forEach(account => {
+    if (!account || typeof account.username !== 'string' || typeof account.password !== 'string'
+      || !ROLE_DEFINITIONS.some(role => role.key === account.role)) return;
+    const username = account.username.trim().toLowerCase();
+    if (username.length < 5 || username.length > 15 || USERS[username]) return;
+    let id = Number.isInteger(account.id) && account.id > 0 && !userIds.has(account.id) ? account.id : nextUserId;
+    while (userIds.has(id)) id += 1;
+    userIds.add(id);
+    nextUserId = Math.max(nextUserId, id + 1);
+    USERS[username] = {
+      id,
+      username,
+      password: account.password,
+      name: String(account.name || username).trim(),
+      role: account.role,
+      active: account.active !== false
+    };
   });
-  if (migrated) localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(saved));
+  ROLE_PERMISSIONS = JSON.parse(JSON.stringify(DEFAULT_ROLE_PERMISSIONS));
+  if (saved.rolePermissions && typeof saved.rolePermissions === 'object') {
+    ROLE_DEFINITIONS.forEach(role => {
+      if (role.key === 'admin' || !Array.isArray(saved.rolePermissions[role.key])) return;
+      ROLE_PERMISSIONS[role.key] = [...new Set(saved.rolePermissions[role.key]
+        .filter(tab => ROLE_PERMISSION_TABS.includes(tab)))];
+    });
+  }
+  if (!Object.values(USERS).some(account => account.role === 'admin' && account.active)) {
+    const defaultAdmin = DEFAULT_USERS[0];
+    const admin = Object.values(USERS).find(account => account.role === 'admin');
+    if (admin) admin.active = true;
+    else USERS[defaultAdmin.username] = { ...defaultAdmin };
+  }
+  if (!isNewFormat) saveUsers(Object.values(USERS), ROLE_PERMISSIONS);
 }
 
-function saveUsers(accounts) {
+function saveUsers(accounts, rolePermissions = ROLE_PERMISSIONS) {
   try {
-    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(accounts));
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify({ version: 2, accounts, rolePermissions }));
     loadUsers();
     return true;
   } catch (e) {
@@ -102,6 +142,10 @@ function saveUsers(accounts) {
   }
 }
 loadUsers();
+
+const roleDefinition = role => ROLE_DEFINITIONS.find(item => item.key === role);
+const roleLabel = role => (roleDefinition(role) || { name: String(role || '') }).name;
+const roleId = role => (roleDefinition(role) || {}).id || '';
 
 /* ---------- the water rate table of the Sindangan Water District ----------
    The minimum charge covers the first 10 cu.m. Every cu.m after that is
@@ -156,7 +200,7 @@ const DEFAULT_DATA = {
     { account: '091-200-116', name: 'PEREZ, LUZ', address: 'PUROK 2, ZONE 9', meter: '14200592', size: '1/2', classification: 'Domestic/Government', lastReading: 418, zone: '9' }
   ],
   audit: [],         // who did what, when (append-only, see admin.js)
-  staff: {},         // per role: last login, password changed
+  staff: {},         // per username: last login, password changed
   loginFails: {},    // wrong-password counter per username
   bills: [],         // generated bills             (billing.js generateBill)
   payments: [],      // payments taken by the teller (billing.js recordPayment)
